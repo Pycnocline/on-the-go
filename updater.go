@@ -3,6 +3,7 @@ package main
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"io"
 	"net/http"
@@ -14,6 +15,8 @@ import (
 	"strings"
 	"time"
 )
+
+var errNoLatestRelease = errors.New("no latest release")
 
 type githubRelease struct {
 	TagName string        `json:"tag_name"`
@@ -57,6 +60,11 @@ func checkForUpdate(ctx context.Context, cfg Config) (UpdateCheckResult, error) 
 
 	release, err := fetchLatestRelease(ctx, cfg)
 	if err != nil {
+		if errors.Is(err, errNoLatestRelease) {
+			result.OK = true
+			result.Message = "仓库已配置，但还没有可用 Release。发布首个 Release 后即可更新。"
+			return result, nil
+		}
 		return result, err
 	}
 	result.OK = true
@@ -156,6 +164,9 @@ func fetchLatestRelease(ctx context.Context, cfg Config) (githubRelease, error) 
 		return githubRelease{}, err
 	}
 	defer resp.Body.Close()
+	if resp.StatusCode == http.StatusNotFound {
+		return githubRelease{}, errNoLatestRelease
+	}
 	if resp.StatusCode < 200 || resp.StatusCode >= 300 {
 		body, _ := io.ReadAll(io.LimitReader(resp.Body, 4096))
 		return githubRelease{}, fmt.Errorf("GitHub API 返回 %s: %s", resp.Status, strings.TrimSpace(string(body)))

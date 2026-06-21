@@ -19,8 +19,8 @@ import (
 var (
 	version          = "0.1.0"
 	commit           = "dev"
-	defaultRepoOwner = ""
-	defaultRepoName  = ""
+	defaultRepoOwner = "Pycnocline"
+	defaultRepoName  = "on-the-go"
 )
 
 func main() {
