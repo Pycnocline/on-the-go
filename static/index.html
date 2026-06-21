@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>on-the-go</title>
+    <link rel="stylesheet" href="/styles.css" />
+  </head>
+  <body>
+    <div class="app-shell">
+      <header class="topbar">
+        <div>
+          <h1>on-the-go</h1>
+          <p id="statusLine">正在读取系统状态</p>
+        </div>
+        <div class="status-pill" id="systemPill">启动中</div>
+      </header>
+
+      <main class="workspace">
+        <section class="panel actions-panel" aria-label="主要操作">
+          <article class="action-card">
+            <div class="card-heading">
+              <span class="card-mark repair-mark"></span>
+              <h2>掉盘修复</h2>
+            </div>
+            <div class="form-grid">
+              <label>
+                <span>盘符名称</span>
+                <input id="diskLabel" data-nav value="Game" autocomplete="off" />
+              </label>
+              <label>
+                <span>系统根路径</span>
+                <input id="rootPath" data-nav value="/" autocomplete="off" />
+              </label>
+            </div>
+            <div class="button-row">
+              <button id="scanDiskBtn" data-nav>扫描磁盘</button>
+              <button id="repairBtn" data-nav class="primary">开始修复</button>
+            </div>
+            <div class="inline-state" id="diskState">等待扫描</div>
+          </article>
+
+          <article class="action-card">
+            <div class="card-heading">
+              <span class="card-mark toolbox-mark"></span>
+              <h2>SteamOS 工具箱</h2>
+            </div>
+            <div class="button-row">
+              <button id="installToolboxBtn" data-nav class="primary">安装</button>
+              <button id="uninstallToolboxBtn" data-nav>卸载</button>
+            </div>
+            <div class="inline-state">执行需求文档中的 Gitee 安装脚本。</div>
+          </article>
+
+          <article class="action-card">
+            <div class="card-heading">
+              <span class="card-mark update-mark"></span>
+              <h2>软件更新</h2>
+            </div>
+            <div class="button-row">
+              <button id="checkUpdateBtn" data-nav>检查更新</button>
+              <button id="installUpdateBtn" data-nav class="primary">安装更新</button>
+            </div>
+            <div class="inline-state" id="updateState">等待配置 GitHub Release</div>
+          </article>
+        </section>
+
+        <aside class="side-stack">
+          <section class="panel settings-panel">
+            <h2>设置</h2>
+            <label>
+              <span>管理员密码</span>
+              <input id="adminPassword" data-nav type="password" autocomplete="current-password" />
+            </label>
+            <div class="form-grid">
+              <label>
+                <span>GitHub owner</span>
+                <input id="repoOwner" data-nav autocomplete="off" />
+              </label>
+              <label>
+                <span>GitHub repo</span>
+                <input id="repoName" data-nav autocomplete="off" />
+              </label>
+            </div>
+            <button id="saveConfigBtn" data-nav>保存设置</button>
+          </section>
+
+          <section class="panel status-panel">
+            <h2>系统状态</h2>
+            <dl id="statusList"></dl>
+          </section>
+        </aside>
+
+        <section class="panel log-panel">
+          <div class="log-title">
+            <h2>执行日志</h2>
+            <button id="clearLogBtn" data-nav>清空</button>
+          </div>
+          <div id="logOutput" class="log-output">暂无日志</div>
+        </section>
+      </main>
+    </div>
+
+    <div id="toast" class="toast" role="status" aria-live="polite"></div>
+    <script src="/app.js"></script>
+  </body>
+</html>
