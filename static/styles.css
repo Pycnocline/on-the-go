@@ -31,7 +31,8 @@ body {
 }
 
 button,
-input {
+input,
+textarea {
   font: inherit;
 }
 
@@ -65,19 +66,31 @@ button.primary:hover {
 }
 
 button:focus-visible,
-input:focus-visible {
+input:focus-visible,
+textarea:focus-visible {
   outline: 3px solid rgba(37, 99, 235, 0.34);
   outline-offset: 2px;
 }
 
-input {
+input,
+textarea {
   width: 100%;
-  min-height: 42px;
   border: 1px solid var(--border);
   border-radius: 8px;
   background: #ffffff;
   color: var(--text);
+}
+
+input {
+  min-height: 42px;
   padding: 0 12px;
+}
+
+textarea {
+  min-height: 132px;
+  resize: vertical;
+  padding: 10px 12px;
+  line-height: 1.45;
 }
 
 label {
@@ -201,6 +214,14 @@ label {
   background: var(--accent);
 }
 
+.boot-mark {
+  background: var(--danger);
+}
+
+.transfer-mark {
+  background: #7c3aed;
+}
+
 .form-grid {
   display: grid;
   grid-template-columns: 1fr 1fr;
@@ -217,6 +238,39 @@ label {
   min-height: 22px;
   color: var(--muted);
   font-size: 13px;
+}
+
+.transfer-layout {
+  display: grid;
+  grid-template-columns: 180px minmax(0, 1fr);
+  gap: 16px;
+  align-items: start;
+}
+
+.qr-frame {
+  display: grid;
+  place-items: center;
+  width: 180px;
+  aspect-ratio: 1;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: #ffffff;
+  overflow: hidden;
+}
+
+.qr-frame img {
+  width: 164px;
+  height: 164px;
+  image-rendering: pixelated;
+}
+
+.transfer-content {
+  display: grid;
+  gap: 10px;
+}
+
+.transfer-url {
+  word-break: break-all;
 }
 
 .side-stack {
@@ -300,6 +354,23 @@ label {
   transform: translateY(0);
 }
 
+.mobile-shell {
+  width: min(620px, calc(100vw - 24px));
+  margin: 0 auto;
+  padding: 18px 0 32px;
+}
+
+.mobile-panel {
+  display: grid;
+  gap: 14px;
+  padding: 18px;
+}
+
+.mobile-panel h1 {
+  margin: 0;
+  font-size: 24px;
+}
+
 @media (max-width: 860px) {
   .app-shell {
     width: min(100vw - 20px, 680px);
@@ -317,6 +388,14 @@ label {
 
   .form-grid {
     grid-template-columns: 1fr;
+  }
+
+  .transfer-layout {
+    grid-template-columns: 1fr;
+  }
+
+  .qr-frame {
+    width: min(100%, 220px);
   }
 
   .button-row button {

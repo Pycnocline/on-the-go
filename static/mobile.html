@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>文字传输</title>
+    <link rel="stylesheet" href="/styles.css" />
+  </head>
+  <body>
+    <main class="mobile-shell">
+      <section class="panel mobile-panel">
+        <h1>文字传输</h1>
+        <label>
+          <span>内容</span>
+          <textarea id="mobileText" rows="10" autofocus></textarea>
+        </label>
+        <button id="sendTextBtn" class="primary">发送到掌机</button>
+        <div class="inline-state" id="mobileState">等待输入</div>
+      </section>
+    </main>
+    <div id="toast" class="toast" role="status" aria-live="polite"></div>
+    <script src="/mobile.js"></script>
+  </body>
+</html>

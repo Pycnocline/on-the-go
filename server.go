@@ -5,6 +5,7 @@ import (
 	"embed"
 	"encoding/json"
 	"io/fs"
+	"net"
 	"net/http"
 	"runtime"
 	"strings"
@@ -16,13 +17,15 @@ import (
 var staticFiles embed.FS
 
 type app struct {
-	cfgMu  sync.RWMutex
-	cfg    Config
-	taskMu sync.Mutex
+	cfgMu        sync.RWMutex
+	cfg          Config
+	taskMu       sync.Mutex
+	transfer     TransferState
+	transferURLs []string
 }
 
-func newApp(cfg Config) *app {
-	return &app{cfg: cfg}
+func newApp(cfg Config, addr net.Addr) *app {
+	return &app{cfg: cfg, transferURLs: transferURLs(addr)}
 }
 
 func (a *app) routes() http.Handler {
@@ -35,6 +38,11 @@ func (a *app) routes() http.Handler {
 	mux.HandleFunc("POST /api/repair", a.handleRepair)
 	mux.HandleFunc("POST /api/toolbox/install", a.handleToolboxInstall)
 	mux.HandleFunc("POST /api/toolbox/uninstall", a.handleToolboxUninstall)
+	mux.HandleFunc("POST /api/boot-shortcut/install", a.handleBootShortcutInstall)
+	mux.HandleFunc("GET /api/transfer/info", a.handleTransferInfo)
+	mux.HandleFunc("GET /api/transfer/text", a.handleTransferGetText)
+	mux.HandleFunc("POST /api/transfer/text", a.handleTransferSetText)
+	mux.HandleFunc("GET /api/transfer/qr", a.handleTransferQR)
 	mux.HandleFunc("POST /api/update/check", a.handleUpdateCheck)
 	mux.HandleFunc("POST /api/update/install", a.handleUpdateInstall)
 
@@ -143,14 +151,23 @@ func (a *app) handleToolboxUninstall(w http.ResponseWriter, r *http.Request) {
 }
 
 func (a *app) handleToolbox(w http.ResponseWriter, r *http.Request, action string) {
-	var req PrivilegedRequest
-	if !decodeJSON(w, r, &req) {
-		return
-	}
 	result, err := a.runExclusive(func() (any, error) {
 		ctx, cancel := withRequestTimeout(r, 10*time.Minute)
 		defer cancel()
-		return runToolboxCommand(ctx, action, req.AdminPassword)
+		return runToolboxCommand(ctx, action)
+	})
+	if err != nil {
+		writeAPIError(w, http.StatusInternalServerError, err)
+		return
+	}
+	writeJSON(w, http.StatusOK, result)
+}
+
+func (a *app) handleBootShortcutInstall(w http.ResponseWriter, r *http.Request) {
+	result, err := a.runExclusive(func() (any, error) {
+		ctx, cancel := withRequestTimeout(r, 3*time.Minute)
+		defer cancel()
+		return installBootToWindowsShortcut(ctx)
 	})
 	if err != nil {
 		writeAPIError(w, http.StatusInternalServerError, err)

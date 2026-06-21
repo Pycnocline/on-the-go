@@ -30,7 +30,7 @@ func main() {
 		showVer   bool
 	)
 
-	flag.StringVar(&addr, "addr", "127.0.0.1:47990", "HTTP listen address")
+	flag.StringVar(&addr, "addr", "0.0.0.0:47990", "HTTP listen address")
 	flag.BoolVar(&noBrowser, "no-browser", false, "do not open the browser automatically")
 	flag.BoolVar(&showVer, "version", false, "print version and exit")
 	flag.Parse()
@@ -60,7 +60,7 @@ func main() {
 		}
 	}
 
-	app := newApp(cfg)
+	app := newApp(cfg, listener.Addr())
 	server := &http.Server{
 		Handler:           app.routes(),
 		ReadHeaderTimeout: 5 * time.Second,
@@ -76,8 +76,11 @@ func main() {
 		}
 	}()
 
-	url := "http://" + listener.Addr().String()
+	url := browserURL(listener.Addr())
 	fmt.Printf("on-the-go %s is running at %s\n", version, url)
+	for _, transferURL := range transferURLs(listener.Addr()) {
+		fmt.Printf("text transfer: %s\n", transferURL)
+	}
 	if !noBrowser {
 		if err := openBrowser(url); err != nil {
 			log.Printf("open browser warning: %v", err)

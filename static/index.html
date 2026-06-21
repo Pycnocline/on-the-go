@@ -49,7 +49,18 @@
               <button id="installToolboxBtn" data-nav class="primary">安装</button>
               <button id="uninstallToolboxBtn" data-nav>卸载</button>
             </div>
-            <div class="inline-state">执行需求文档中的 Gitee 安装脚本。</div>
+            <div class="inline-state">使用当前用户执行 Gitee 安装脚本。</div>
+          </article>
+
+          <article class="action-card">
+            <div class="card-heading">
+              <span class="card-mark boot-mark"></span>
+              <h2>Boot to Windows</h2>
+            </div>
+            <div class="button-row">
+              <button id="installBootShortcutBtn" data-nav class="primary">下载安装到桌面</button>
+            </div>
+            <div class="inline-state" id="bootShortcutState">等待安装</div>
           </article>
 
           <article class="action-card">
@@ -62,6 +73,26 @@
               <button id="installUpdateBtn" data-nav class="primary">安装更新</button>
             </div>
             <div class="inline-state" id="updateState">默认使用 Pycnocline/on-the-go</div>
+          </article>
+
+          <article class="action-card transfer-card">
+            <div class="card-heading">
+              <span class="card-mark transfer-mark"></span>
+              <h2>文字传输</h2>
+            </div>
+            <div class="transfer-layout">
+              <div class="qr-frame">
+                <img id="transferQr" alt="文字传输二维码" />
+              </div>
+              <div class="transfer-content">
+                <div class="inline-state transfer-url" id="transferUrl">正在生成二维码</div>
+                <textarea id="transferText" data-nav rows="7" readonly></textarea>
+                <div class="button-row">
+                  <button id="copyTransferTextBtn" data-nav>复制</button>
+                  <button id="refreshTransferBtn" data-nav>刷新</button>
+                </div>
+              </div>
+            </div>
           </article>
         </section>
 

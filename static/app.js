@@ -17,14 +17,23 @@ const dom = {
   repairBtn: $("#repairBtn"),
   installToolboxBtn: $("#installToolboxBtn"),
   uninstallToolboxBtn: $("#uninstallToolboxBtn"),
+  installBootShortcutBtn: $("#installBootShortcutBtn"),
+  bootShortcutState: $("#bootShortcutState"),
   checkUpdateBtn: $("#checkUpdateBtn"),
   installUpdateBtn: $("#installUpdateBtn"),
+  transferQr: $("#transferQr"),
+  transferUrl: $("#transferUrl"),
+  transferText: $("#transferText"),
+  copyTransferTextBtn: $("#copyTransferTextBtn"),
+  refreshTransferBtn: $("#refreshTransferBtn"),
   saveConfigBtn: $("#saveConfigBtn"),
   clearLogBtn: $("#clearLogBtn"),
 };
 
 let toastTimer = 0;
 let lastUpdateCheck = null;
+let transferSeq = 0;
+let transferTimer = 0;
 
 async function api(path, options = {}) {
   const response = await fetch(path, {
@@ -175,7 +184,7 @@ async function runToolbox(action) {
   setBusy(button, true);
   renderLogs(title, { message: "正在执行" });
   try {
-    const result = await api(`/api/toolbox/${action}`, payload({ adminPassword: adminPassword() }));
+    const result = await api(`/api/toolbox/${action}`, payload({}));
     renderLogs(title, result);
     showToast(result.ok ? "操作完成" : "操作未完成");
   } catch (error) {
@@ -183,6 +192,24 @@ async function runToolbox(action) {
     showToast(error.message);
   } finally {
     setBusy(button, false);
+  }
+}
+
+async function installBootShortcut() {
+  setBusy(dom.installBootShortcutBtn, true);
+  dom.bootShortcutState.textContent = "正在下载";
+  renderLogs("Boot to Windows", { message: "正在执行" });
+  try {
+    const result = await api("/api/boot-shortcut/install", payload({}));
+    dom.bootShortcutState.textContent = result.ok ? "已下载安装到桌面" : "安装未完成";
+    renderLogs("Boot to Windows", result);
+    showToast(result.ok ? "快捷方式已安装" : "快捷方式未安装");
+  } catch (error) {
+    dom.bootShortcutState.textContent = error.message;
+    renderLogs("Boot to Windows", { error: error.message });
+    showToast(error.message);
+  } finally {
+    setBusy(dom.installBootShortcutBtn, false);
   }
 }
 
@@ -249,8 +276,54 @@ async function installUpdate() {
   }
 }
 
+async function initTransfer() {
+  try {
+    const info = await api("/api/transfer/info");
+    dom.transferUrl.textContent = info.primaryUrl || "暂无可用地址";
+    dom.transferQr.src = `${info.qrUrl}?t=${Date.now()}`;
+    await refreshTransferText(true);
+    clearInterval(transferTimer);
+    transferTimer = setInterval(() => refreshTransferText(false), 1500);
+  } catch (error) {
+    dom.transferUrl.textContent = error.message;
+    showToast(error.message);
+  }
+}
+
+async function refreshTransferText(force) {
+  try {
+    const result = await api(`/api/transfer/text?since=${force ? 0 : transferSeq}`);
+    transferSeq = result.seq || 0;
+    if (force || result.changed) {
+      dom.transferText.value = result.content || "";
+      if (result.updatedAt) {
+        dom.transferUrl.dataset.updatedAt = result.updatedAt;
+      }
+    }
+  } catch {
+    clearInterval(transferTimer);
+  }
+}
+
+async function copyTransferText() {
+  const text = dom.transferText.value;
+  if (!text) {
+    showToast("没有可复制的内容");
+    return;
+  }
+  try {
+    await navigator.clipboard.writeText(text);
+    showToast("已复制");
+  } catch {
+    dom.transferText.focus();
+    dom.transferText.select();
+    document.execCommand("copy");
+    showToast("已复制");
+  }
+}
+
 function focusables() {
-  return [...document.querySelectorAll("[data-nav], button, input")].filter(
+  return [...document.querySelectorAll("[data-nav], button, input, textarea")].filter(
     (el) => !el.disabled && el.offsetParent !== null,
   );
 }
@@ -301,7 +374,7 @@ function activateFocused() {
 
 function setupKeyboardNavigation() {
   document.addEventListener("keydown", (event) => {
-    if (event.target && event.target.tagName === "INPUT") return;
+    if (event.target && ["INPUT", "TEXTAREA"].includes(event.target.tagName)) return;
     if (["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown"].includes(event.key)) {
       event.preventDefault();
       moveFocus(event.key.replace("Arrow", "").toLowerCase());
@@ -357,9 +430,12 @@ function bindEvents() {
   dom.repairBtn.addEventListener("click", runRepair);
   dom.installToolboxBtn.addEventListener("click", () => runToolbox("install"));
   dom.uninstallToolboxBtn.addEventListener("click", () => runToolbox("uninstall"));
+  dom.installBootShortcutBtn.addEventListener("click", installBootShortcut);
   dom.saveConfigBtn.addEventListener("click", saveConfig);
   dom.checkUpdateBtn.addEventListener("click", checkUpdate);
   dom.installUpdateBtn.addEventListener("click", installUpdate);
+  dom.copyTransferTextBtn.addEventListener("click", copyTransferText);
+  dom.refreshTransferBtn.addEventListener("click", () => refreshTransferText(true));
   dom.clearLogBtn.addEventListener("click", () => {
     dom.logOutput.textContent = "暂无日志";
   });
@@ -369,7 +445,7 @@ async function boot() {
   bindEvents();
   setupKeyboardNavigation();
   setupGamepadNavigation();
-  await Promise.allSettled([refreshStatus(), loadConfig()]);
+  await Promise.allSettled([refreshStatus(), loadConfig(), initTransfer()]);
   const first = focusables()[0];
   if (first) first.focus();
 }
