@@ -71,7 +71,7 @@ func checkForUpdate(ctx context.Context, cfg Config) (UpdateCheckResult, error) 
 	result.LatestVersion = release.TagName
 	result.ReleaseURL = release.HTMLURL
 	result.UpdateAvailable = updateAvailable(release.TagName, version)
-	if asset, ok := selectReleaseAssetFor(release.Assets, runtime.GOOS, runtime.GOARCH); ok {
+	if asset, ok := selectReleaseAssetFor(release.Assets, release.TagName, runtime.GOOS, runtime.GOARCH); ok {
 		result.Asset = &asset
 	} else {
 		result.Message = "找到 Release，但没有匹配当前平台的单文件二进制资产。"
@@ -344,11 +344,11 @@ func normalizeVersion(value string) string {
 	return strings.TrimSpace(value)
 }
 
-func selectReleaseAssetFor(assets []githubAsset, goos string, goarch string) (githubAsset, bool) {
+func selectReleaseAssetFor(assets []githubAsset, version string, goos string, goarch string) (githubAsset, bool) {
 	bestScore := -1
 	var best githubAsset
 	for _, asset := range assets {
-		score := releaseAssetScore(asset.Name, goos, goarch)
+		score := releaseAssetScore(asset.Name, version, goos, goarch)
 		if score > bestScore {
 			bestScore = score
 			best = asset
@@ -357,7 +357,7 @@ func selectReleaseAssetFor(assets []githubAsset, goos string, goarch string) (gi
 	return best, bestScore >= 0
 }
 
-func releaseAssetScore(name string, goos string, goarch string) int {
+func releaseAssetScore(name string, version string, goos string, goarch string) int {
 	lower := strings.ToLower(name)
 	if strings.Contains(lower, "checksum") || strings.Contains(lower, ".sha") ||
 		strings.HasSuffix(lower, ".sig") || strings.HasSuffix(lower, ".asc") ||
@@ -369,8 +369,17 @@ func releaseAssetScore(name string, goos string, goarch string) int {
 		return -1
 	}
 	score := 20
-	if strings.Contains(lower, "on-the-go") {
-		score += 10
+	expected := strings.ToLower(releaseAssetName(version, goos, goarch))
+	legacyExpected := strings.ToLower(fmt.Sprintf("%s-%s-%s-%s", appName, versionForFilename(version), goos, goarch))
+	switch lower {
+	case expected:
+		score += 100
+	case legacyExpected:
+		score += 80
+	default:
+		if strings.Contains(lower, appName) {
+			score += 10
+		}
 	}
 	if strings.HasSuffix(lower, ".bin") || !strings.Contains(filepath.Base(lower), ".") {
 		score += 5

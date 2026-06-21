@@ -2,3 +2,4 @@ dist/
 *.bak
 *.new
 *.test
+RELEASE.md

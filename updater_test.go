@@ -26,17 +26,44 @@ func TestCompareVersions(t *testing.T) {
 	}
 }
 
+func TestReleaseAssetName(t *testing.T) {
+	got := releaseAssetName("0.1.1", "linux", "amd64")
+	if got != "on-the-go-v0.1.1-linux-amd64" {
+		t.Fatalf("releaseAssetName() = %q", got)
+	}
+
+	got = releaseAssetName("v0.1.1", "linux", "amd64")
+	if got != "on-the-go-v0.1.1-linux-amd64" {
+		t.Fatalf("releaseAssetName() = %q", got)
+	}
+}
+
 func TestSelectReleaseAssetFor(t *testing.T) {
 	assets := []githubAsset{
 		{Name: "on-the-go-linux-amd64.sha256"},
 		{Name: "on-the-go-windows-amd64.exe"},
 		{Name: "on-the-go-linux-amd64", BrowserDownloadURL: "https://example.test/linux"},
 	}
-	asset, ok := selectReleaseAssetFor(assets, "linux", "amd64")
+	asset, ok := selectReleaseAssetFor(assets, "v0.0.1", "linux", "amd64")
 	if !ok {
 		t.Fatal("expected a matching linux asset")
 	}
 	if asset.BrowserDownloadURL != "https://example.test/linux" {
+		t.Fatalf("selected %q", asset.Name)
+	}
+}
+
+func TestSelectReleaseAssetForPrefersCanonicalVersionedName(t *testing.T) {
+	assets := []githubAsset{
+		{Name: "on-the-go-linux-amd64", BrowserDownloadURL: "https://example.test/generic"},
+		{Name: "on-the-go-0.1.1-linux-amd64", BrowserDownloadURL: "https://example.test/legacy-versioned"},
+		{Name: "on-the-go-v0.1.1-linux-amd64", BrowserDownloadURL: "https://example.test/canonical"},
+	}
+	asset, ok := selectReleaseAssetFor(assets, "v0.1.1", "linux", "amd64")
+	if !ok {
+		t.Fatal("expected a matching linux asset")
+	}
+	if asset.BrowserDownloadURL != "https://example.test/canonical" {
 		t.Fatalf("selected %q", asset.Name)
 	}
 }

@@ -1,11 +1,10 @@
 param(
-  [string]$Version = "0.1.0"
+  [string]$Version = ""
 )
 
 $ErrorActionPreference = "Stop"
 $Root = Split-Path -Parent $PSScriptRoot
 $Dist = Join-Path $Root "dist"
-$Output = Join-Path $Dist "on-the-go-linux-amd64"
 $Commit = "dev"
 
 try {
@@ -17,7 +16,41 @@ try {
   $Commit = "dev"
 }
 
+if ([string]::IsNullOrWhiteSpace($Version)) {
+  try {
+    $GitTag = git -C $Root describe --tags --exact-match 2>$null
+    if ($LASTEXITCODE -eq 0 -and $GitTag) {
+      $Version = $GitTag.Trim()
+    }
+  } catch {
+    $Version = ""
+  }
+}
+
+if ([string]::IsNullOrWhiteSpace($Version)) {
+  try {
+    $GitTag = git -C $Root describe --tags --abbrev=0 2>$null
+    if ($LASTEXITCODE -eq 0 -and $GitTag) {
+      $Version = ($GitTag.Trim() + "-dev")
+    }
+  } catch {
+    $Version = ""
+  }
+}
+
+if ([string]::IsNullOrWhiteSpace($Version)) {
+  $Version = "v0.0.0"
+}
+
+if ($Version.StartsWith("V")) {
+  $Version = "v" + $Version.Substring(1)
+} elseif (-not $Version.StartsWith("v")) {
+  $Version = "v$Version"
+}
+
 New-Item -ItemType Directory -Force -Path $Dist | Out-Null
+$OutputName = "on-the-go-$Version-linux-amd64"
+$Output = Join-Path $Dist $OutputName
 
 $oldGOOS = $env:GOOS
 $oldGOARCH = $env:GOARCH
@@ -50,4 +83,4 @@ try {
   $env:CGO_ENABLED = $oldCGO
 }
 
-Write-Host "Built $Output"
+Write-Host "Built $Output ($Version)"

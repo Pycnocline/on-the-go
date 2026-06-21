@@ -17,7 +17,7 @@ import (
 )
 
 var (
-	version          = "0.1.0"
+	version          = "v0.0.0"
 	commit           = "dev"
 	defaultRepoOwner = "Pycnocline"
 	defaultRepoName  = "on-the-go"
